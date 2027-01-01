@@ -23,7 +23,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -31,19 +31,25 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Prepare web app
+      - name: Prepare web app and icon
+        working-directory: .
         run: |
-          mkdir -p app/www
+          mkdir -p app/www app/assets
           cp index.html app/www/index.html
-          mkdir -p app/resources
-          cp icon.png app/resources/icon.png
+          cp icon.png app/assets/icon.png
 
       - name: Install Capacitor
         working-directory: app
         run: |
           npm init -y
           npm install @capacitor/core@7 @capacitor/android@7
-          npm install --save-dev @capacitor/cli@7 @capacitor/assets
+          npm install --save-dev @capacitor/cli@7 @capacitor/assets sharp
+
+      - name: Resize icon to 1024
+        working-directory: app
+        run: |
+          node -e "require('sharp')('assets/icon.png').resize(1024,1024).png().toFile('assets/icon-large.png')"
+          mv assets/icon-large.png assets/icon.png
 
       - name: Configure Claude
         working-directory: app
@@ -63,13 +69,13 @@ jobs:
           }
           EOF
 
-      - name: Generate app icon
-        working-directory: app
-        run: npx capacitor-assets generate --android
-
       - name: Add Android platform
         working-directory: app
         run: npx cap add android
+
+      - name: Generate Claude icon
+        working-directory: app
+        run: npx capacitor-assets generate --android
 
       - name: Sync Android
         working-directory: app
