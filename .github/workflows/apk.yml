@@ -1,0 +1,88 @@
+
+name: Build Claude APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'index.html'
+      - 'icon.png'
+      - '.github/workflows/apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare web app
+        run: |
+          mkdir -p app/www
+          cp index.html app/www/index.html
+          mkdir -p app/resources
+          cp icon.png app/resources/icon.png
+
+      - name: Install Capacitor
+        working-directory: app
+        run: |
+          npm init -y
+          npm install @capacitor/core@7 @capacitor/android@7
+          npm install --save-dev @capacitor/cli@7 @capacitor/assets
+
+      - name: Configure Claude
+        working-directory: app
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          cat > capacitor.config.json <<EOF
+          {
+            "appId": "com.sahil.claudeai",
+            "appName": "Claude",
+            "webDir": "www",
+            "server": {
+              "url": "https://${REPO_OWNER}.github.io/${REPO_NAME}/",
+              "cleartext": false
+            }
+          }
+          EOF
+
+      - name: Generate app icon
+        working-directory: app
+        run: npx capacitor-assets generate --android
+
+      - name: Add Android platform
+        working-directory: app
+        run: npx cap add android
+
+      - name: Sync Android
+        working-directory: app
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload Claude APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Claude-APK
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
