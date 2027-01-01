@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Claude</title>
+<script src="https://js.puter.com/v2/"></script>
+<style>
+:root{--bg:#ffffff;--panel:#ffffff;--ink:#171717;--muted:#777;--line:#eeeeee;--accent:#d97757;--accent2:#c45f40;--soft:#f5f5f5;--shadow:0 5px 22px #0000000d}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+button,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{height:100dvh;display:flex;overflow:hidden}
+.sidebar{width:278px;flex:0 0 278px;background:#ffffff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;z-index:20;transition:transform .25s}
+.brand{font-size:23px;font-weight:650;letter-spacing:-.8px;padding:9px 12px 22px}
+.brand span{color:var(--accent)}
+.new-chat{width:100%;border:1px solid #ddd8ce;background:transparent;border-radius:12px;padding:12px 14px;text-align:left;color:var(--ink);font-weight:550}
+.new-chat:hover,.history-item:hover{background:#f5f5f5}
+.history-label{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:#89847c;font-weight:700;margin:26px 10px 9px}
+.history{overflow:auto;flex:1}
+.history-item{display:flex;align-items:center;gap:7px;border-radius:9px;padding:10px 9px;margin:2px 0;font-size:13px;color:#514d46;cursor:pointer}
+.history-item.active{background:#f0f0f0;color:#26231e}
+.history-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.history-actions{display:flex;gap:2px;opacity:0}
+.history-item:hover .history-actions{opacity:1}
+.icon-btn{border:0;background:transparent;color:#777;padding:5px;border-radius:6px;font-size:15px}
+.icon-btn:hover{background:#dcd7ce;color:#222}
+.sidebar-bottom{border-top:1px solid #dfdbd2;padding:13px 8px 3px;color:#777;font-size:12px;line-height:1.5}
+.main{min-width:0;flex:1;display:flex;flex-direction:column;position:relative}
+.topbar{height:62px;flex:0 0 62px;display:flex;align-items:center;gap:14px;padding:0 24px;border-bottom:1px solid var(--line);background:#ffffffef}
+.menu-btn{border:0;background:transparent;color:#514d46;font-size:22px;padding:7px 9px;border-radius:8px;display:none}
+.chat-title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.status{font-size:12px;color:var(--muted)}
+.status.ok{color:#4b8061}
+.content{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}
+.welcome{width:min(760px,calc(100% - 40px));margin:auto;padding:50px 0 80px;text-align:center}
+.welcome h1{font-family:"DM Serif Display",Georgia,"Times New Roman",serif;font-size:clamp(29px,4vw,40px);font-weight:400;letter-spacing:-.8px;margin:0 0 34px;line-height:1.2}.welcome-mark{width:66px;height:66px;margin:0 auto 25px;color:var(--accent);display:block}
+.welcome h1 em{font-style:normal;color:var(--accent)}
+.composer-wrap{width:min(760px,calc(100% - 36px));margin:0 auto;padding:14px 0 28px}
+.composer{background:#fff;border:1px solid #e5e5e5;border-radius:28px;box-shadow:0 3px 18px #0000000b;padding:10px 12px 10px 15px;display:flex;align-items:flex-end;gap:10px}
+.composer:focus-within{border-color:#d8d8d8;box-shadow:0 0 0 3px #00000006,var(--shadow)}
+#prompt{resize:none;border:0;outline:0;background:transparent;color:var(--ink);flex:1;min-height:42px;max-height:180px;padding:10px 8px;font-size:16px;line-height:1.5}
+#prompt::placeholder{color:#99958e}
+.composer-bottom{display:flex;align-items:center;gap:8px;padding-bottom:1px}
+.model-select{border:1px solid #e3dfd7;background:#ffffff;color:#625e57;border-radius:10px;padding:9px 10px;font-size:12px;max-width:150px}
+.send{width:48px;height:48px;border:0;border-radius:50%;background:var(--accent);color:white;font-size:0;display:grid;place-items:center;flex:0 0 auto}.send svg{width:23px;height:23px;stroke:currentColor;stroke-width:2.4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.send:hover{background:var(--accent2)}
+.send:disabled{opacity:.45;cursor:not-allowed}
+.messages{width:min(760px,calc(100% - 40px));margin:0 auto;padding:32px 0 22px;flex:1}
+.message{margin:0 0 30px;display:flex;flex-direction:column;align-items:flex-start}
+.message.user{align-items:flex-end}
+.bubble{max-width:min(88%,680px);font-family:"DM Serif Display",Georgia,"Times New Roman",serif;font-size:19px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.user .bubble{background:#f1f1f1;border-radius:18px 18px 5px 18px;padding:12px 17px}
+.assistant .bubble{padding:1px 0;color:#302e29}
+.assistant .bubble p{margin:0 0 13px}
+.assistant .bubble pre{white-space:pre-wrap;overflow:auto;background:#f7f7f7;border:1px solid #e8e8e8;padding:14px;border-radius:10px;font-size:13px}
+.assistant .bubble code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+.msg-error{color:#a63e35;background:transparent;border:0;border-radius:0;padding:0}
+.message-tools{display:flex;gap:8px;margin-top:7px;opacity:.0;transition:opacity .15s}
+.message:hover .message-tools{opacity:1}
+.message-tools button{border:0;background:transparent;color:#8a857d;font-size:12px;padding:4px}
+.typing{color:#888;font-size:14px;padding:8px 0}
+.notice{font-size:12px;color:#8a857d;text-align:center;line-height:1.5;margin:12px auto 0;max-width:620px}
+.auth-note{margin:0 auto 12px;text-align:center;font-size:12px;color:#817b72;line-height:1.5}
+.auth-note button{border:0;background:transparent;color:var(--accent);font-weight:650;text-decoration:underline;padding:0}
+.overlay{display:none;position:fixed;inset:0;background:#0006;z-index:15}
+
+/* Refined Claude-inspired header, mark and composer */
+.topbar{border-bottom:1px solid #f0f0f0}
+.menu-btn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;padding:0;background:#fff}
+.menu-btn svg{width:27px;height:27px;fill:none;stroke:#202020;stroke-width:2.5;stroke-linecap:round}
+.chat-title{display:none}
+.welcome-mark{width:78px;height:78px;margin:0 auto 28px;color:#d97757}
+.composer{border-radius:18px;border:1px solid #dedede;box-shadow:0 5px 22px rgba(0,0,0,.09);padding:12px 13px 12px 16px;align-items:center}
+.composer:focus-within{border-color:#d2d2d2;box-shadow:0 5px 24px rgba(0,0,0,.12)}
+#prompt{min-height:48px;padding:11px 8px}
+.send{width:50px;height:50px;box-shadow:0 2px 7px rgba(0,0,0,.08)}
+@media(max-width:700px){
+ .topbar{height:62px;flex-basis:62px;padding:0 18px}
+ .menu-btn{width:48px;height:48px;border-radius:50%}
+ .welcome-mark{width:76px;height:76px;margin-bottom:27px}
+ .composer-wrap{width:calc(100% - 30px);padding:12px 0 max(14px,env(safe-area-inset-bottom))}
+ .composer{border-radius:18px;padding:11px 12px 11px 15px;min-height:76px}
+ #prompt{min-height:48px;font-size:16px}
+ .send{width:50px;height:50px}
+}
+@media(max-width:700px){
+ .sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-105%);width:min(300px,84vw);box-shadow:var(--shadow)}
+ .sidebar.open{transform:translateX(0)}
+ .overlay.show{display:block}
+ .menu-btn{display:grid}
+ .topbar{padding:0 12px;height:56px;flex-basis:56px}
+ .chat-title{font-size:14px}
+ .status{display:none}
+ .welcome{padding:35px 0 65px}.welcome-mark{width:60px;height:60px;margin-bottom:22px}
+ .welcome h1{font-size:30px;margin-bottom:27px}
+ .composer-wrap{width:calc(100% - 22px);padding:10px 0 max(13px,env(safe-area-inset-bottom))}
+ .composer{border-radius:28px;padding:8px 9px 8px 13px}
+ #prompt{font-size:16px;min-height:43px;padding:8px 6px}
+ .model-select{max-width:112px;padding:8px 6px;font-size:11px}
+ .send{width:46px;height:46px}
+ .messages{width:calc(100% - 30px);padding-top:24px}
+ .bubble{font-size:18px;max-width:94%}
+ .message-tools{opacity:1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="sidebar" id="sidebar">
+  <div class="brand">Claude<span>.</span></div>
+  <button class="new-chat" id="newChat">＋ &nbsp; New chat</button>
+  <div class="history-label">Your chats</div>
+  <div class="history" id="history"></div>
+  <div class="sidebar-bottom">Chats are saved on this device.<br>AI responses powered by Puter.js.</div>
+ </aside>
+ <div class="overlay" id="overlay"></div>
+ <main class="main">
+  <header class="topbar">
+   <button class="menu-btn" id="menuBtn" aria-label="Open menu">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 8.5H24M4 19.5H19" /></svg>
+   </button>
+   <div class="chat-title" id="chatTitle"></div>
+   <div class="top-right"><span class="status" id="status">Not connected</span></div>
+  </header>
+  <section class="content" id="content">
+   <div class="welcome" id="welcome">
+    <svg class="welcome-mark" viewBox="0 0 100 100" aria-label="Claude sunburst mark" role="img">
+     <g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="7.2">
+      <path d="M50 5V34 M50 66V95"/>
+      <path d="M5 50H34 M66 50H95"/>
+      <path d="M18 18L39 39 M61 61L82 82 M82 18L61 39 M39 61L18 82"/>
+      <path d="M32 7L43 36 M57 64L68 93 M7 32L36 43 M64 57L93 68"/>
+      <path d="M68 7L57 36 M43 64L32 93 M93 32L64 43 M36 57L7 68"/>
+     </g>
+     <circle cx="50" cy="50" r="15.5" fill="currentColor"/>
+    </svg><h1>Here’s to what’s next</h1>
+   </div>
+   <div class="messages" id="messages" hidden></div>
+  </section>
+  <div class="composer-wrap">
+   <div class="auth-note" id="authNote">Puter connects when you send your first message. <button id="connectBtn">Connect Puter</button></div>
+   <div class="composer">
+    <textarea id="prompt" rows="1" placeholder="Ask Claude" aria-label="Message Claude"></textarea>
+    <div class="composer-bottom">
+     <select class="model-select" id="model" aria-label="Choose model">
+      <option value="claude-sonnet-4">Claude Sonnet 4</option>
+      <option value="claude-opus-4">Claude Opus 4</option>
+      <option value="claude-3-7-sonnet">Claude 3.7 Sonnet</option>
+     </select>
+     <button class="send" id="send" aria-label="Send message"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+    </div>
+   </div>
+   <div class="notice">Claude can make mistakes. Check important information.</div>
+  </div>
+ </main>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let conversations=[], currentId=null, messages=[], busy=false;
+const DB_NAME='claude-chat-local', STORE='conversations';
+let db=null;
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE))d.createObjectStore(STORE,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
+function dbAction(mode,fn){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,mode),store=tx.objectStore(STORE);let req=fn(store);if(req){req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);}else{tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);}});}
+async function save(){if(!db||!currentId)return;const item={id:currentId,title:conversations.find(c=>c.id===currentId)?.title||'New chat',messages,model:$('model').value,updatedAt:Date.now()};await dbAction('readwrite',s=>s.put(item));await refreshHistory();}
+async function refreshHistory(){if(!db)return;conversations=(await dbAction('readonly',s=>s.getAll())||[]).sort((a,b)=>b.updatedAt-a.updatedAt);$('history').replaceChildren();for(const c of conversations){const row=document.createElement('div');row.className='history-item'+(c.id===currentId?' active':'');const title=document.createElement('span');title.className='history-title';title.textContent=c.title||'New chat';title.onclick=()=>loadChat(c.id);const actions=document.createElement('span');actions.className='history-actions';const rename=document.createElement('button');rename.className='icon-btn';rename.textContent='✎';rename.title='Rename';rename.onclick=async e=>{e.stopPropagation();const v=prompt('Chat name',c.title);if(v&&v.trim()){c.title=v.trim();await dbAction('readwrite',s=>s.put(c));await refreshHistory();if(c.id===currentId)$('chatTitle').textContent=c.title;}};const del=document.createElement('button');del.className='icon-btn';del.textContent='×';del.title='Delete';del.onclick=async e=>{e.stopPropagation();if(confirm('Delete this chat?')){await dbAction('readwrite',s=>s.delete(c.id));if(c.id===currentId)newChat();else await refreshHistory();}};actions.append(rename,del);row.append(title,actions);$('history').append(row);}}
+function newChat(){currentId=null;messages=[];$('messages').replaceChildren();$('messages').hidden=true;$('welcome').hidden=false;$('chatTitle').textContent='New chat';$('prompt').value='';$('model').value='claude-sonnet-4';refreshHistory();closeSidebar();}
+async function loadChat(id){const c=conversations.find(x=>x.id===id);if(!c)return;currentId=id;messages=c.messages||[];$('model').value=c.model||'claude-sonnet-4';$('chatTitle').textContent=c.title||'New chat';renderMessages();closeSidebar();await refreshHistory();}
+function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show');}
+function renderMessages(){ $('welcome').hidden=messages.length>0;$('messages').hidden=messages.length===0;$('messages').replaceChildren();for(const m of messages){const wrap=document.createElement('div');wrap.className='message '+(m.role==='user'?'user':'assistant');const bubble=document.createElement('div');bubble.className='bubble';if(m.error){bubble.classList.add('msg-error');bubble.textContent=m.content;}else bubble.textContent=m.content;wrap.append(bubble);if(m.role==='assistant'&&!m.error){const tools=document.createElement('div');tools.className='message-tools';const copy=document.createElement('button');copy.textContent='Copy';copy.onclick=()=>navigator.clipboard?.writeText(m.content);tools.append(copy);wrap.append(tools);} $('messages').append(wrap);} $('content').scrollTop=$('content').scrollHeight;}
+function addMessage(role,content,error=false){messages.push({role,content,error});renderMessages();}
+function explainError(e){const code=e?.error||e?.code||'';const msg=e?.message||e?.msg||String(e||'Unknown error');if(code==='unsupported_origin'||location.protocol==='content:')return 'Puter sign-in is blocked when this app is opened as a local content:// file. Upload index.html to GitHub Pages and open the HTTPS website to connect.';if(code==='popup_blocked')return 'The sign-in popup was blocked. Allow popups for this website and try again.';if(code==='auth_window_closed')return 'Puter sign-in was cancelled or its popup was closed. Tap Connect Puter and finish sign-in.';return 'Could not get a reply. '+msg;}
+async function connect(){try{if(location.protocol==='content:'||location.protocol==='file:'){throw {error:'unsupported_origin'};}if(!window.puter)throw new Error('Puter.js did not load. Check your internet connection.');if(!puter.auth.isSignedIn())await puter.auth.signIn();setStatus(true);return true;}catch(e){setStatus(false);alert(explainError(e));return false;}}
+function setStatus(ok){$('status').textContent=ok?'Connected to Puter':'Not connected';$('status').className='status'+(ok?' ok':'');$('authNote').hidden=ok;}
+async function send(){const text=$('prompt').value.trim();if(!text||busy)return;if(location.protocol==='content:'||location.protocol==='file:'){addMessage('user',text);addMessage('assistant',explainError({error:'unsupported_origin'}),true);$('prompt').value='';return;}if(!window.puter){addMessage('assistant','Puter.js could not load. Check your internet connection and refresh.',true);return;}busy=true;$('send').disabled=true;$('prompt').value='';if(!currentId){currentId=String(Date.now());const title=text.length>38?text.slice(0,38)+'…':text;conversations.unshift({id:currentId,title,messages:[],model:$('model').value,updatedAt:Date.now()});$('chatTitle').textContent=title;}addMessage('user',text);await save();const assistant={role:'assistant',content:''};messages.push(assistant);renderMessages();const bubble=$('messages').lastElementChild?.querySelector('.bubble');try{const history=messages.slice(0,-2).map(m=>({role:m.role,content:m.content}));history.push({role:'user',content:text});const response=await puter.ai.chat(history,{model:$('model').value,stream:true});let output='';for await(const part of response){const chunk=typeof part==='string'?part:(part?.text||part?.message?.content||'');if(chunk){output+=chunk;assistant.content=output;if(bubble)bubble.textContent=output;$('content').scrollTop=$('content').scrollHeight;}}if(!output)throw new Error('The model returned an empty response.');setStatus(true);await save();}catch(e){messages.pop();addMessage('assistant',explainError(e),true);await save();}finally{busy=false;$('send').disabled=false;$('prompt').focus();}}
+$('newChat').onclick=newChat;$('send').onclick=send;$('connectBtn').onclick=connect;$('menuBtn').onclick=()=>{$('sidebar').classList.add('open');$('overlay').classList.add('show');};$('overlay').onclick=closeSidebar;
+$('prompt').addEventListener('input',()=>{const t=$('prompt');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,180)+'px';});
+$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+(async()=>{try{db=await openDB();await refreshHistory();setStatus(!!(window.puter&&puter.auth.isSignedIn()));}catch(e){$('status').textContent='Local history unavailable';}})();
+</script>
+</body>
+</html>
