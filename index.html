@@ -7,12 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<title>Claude</title>
+<title>Claude AI Studio</title>
 <script src="https://js.puter.com/v2/"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/styles/github.min.css">
+<script src="https://cdn.jsdelivr.net/npm/highlight.js@11.11.1/lib/highlight.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 <style>
 :root{--ink:#171717;--muted:#777;--line:#eee;--accent:#d97757;--shadow:0 5px 22px #0000000d}
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#fff;color:var(--ink);font-family:Inter,Arial,sans-serif}button,textarea,select{font:inherit}button{cursor:pointer}
-.app{height:100dvh;display:flex;overflow:hidden}.sidebar{width:278px;flex:0 0 278px;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;z-index:20;transition:transform .25s;background:#fff}
+.app{height:100dvh;display:flex;overflow:hidden;visibility:hidden}.sidebar{width:278px;flex:0 0 278px;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 14px;z-index:20;transition:transform .25s;background:#fff}
 .brand{font-size:23px;font-weight:650;letter-spacing:-.8px;padding:9px 12px 22px}.brand span{color:var(--accent)}
 .new-chat{width:100%;border:1px solid #ddd;border-radius:12px;padding:12px 14px;text-align:left;background:#fff;font-weight:550}
 .history-label{font-size:11px;text-transform:uppercase;letter-spacing:1.1px;color:#89847c;font-weight:700;margin:26px 10px 9px}.history{overflow:auto;flex:1}
@@ -33,21 +37,110 @@
 .message-tools{display:flex;gap:8px;margin-top:7px;opacity:0}.message:hover .message-tools{opacity:1}.message-tools button{border:0;background:transparent;color:#888;font-size:12px;padding:4px}
 .notice{font-size:12px;color:#8a857d;text-align:center;line-height:1.5;margin:12px auto 0}.auth-note{margin:0 auto 12px;text-align:center;font-size:12px;color:#817b72}.auth-note button{border:0;background:transparent;color:var(--accent);font-weight:650;text-decoration:underline}
 .overlay{display:none;position:fixed;inset:0;background:#0006;z-index:15}
+.login-screen[hidden]{display:none}.login-screen{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;padding:24px}.login-card{width:min(390px,100%);text-align:center}.login-mark{width:66px;height:66px;color:var(--accent);margin:0 auto 24px;display:block}.login-title{font:400 34px/1.2 "DM Serif Display",Georgia,serif;margin:0 0 12px}.login-sub{font-size:14px;line-height:1.6;color:#777;margin:0 auto 28px;max-width:310px}.google-login{width:100%;height:52px;border:1px solid #dedede;border-radius:14px;background:#fff;color:#222;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:11px;box-shadow:0 3px 12px #00000008}.google-login:disabled{opacity:.6}.google-g{font-family:Arial,sans-serif;font-size:20px;font-weight:700;color:#4285f4}.login-foot{font-size:11px;color:#999;line-height:1.5;margin:16px auto 0;max-width:320px}
 @media(max-width:700px){.sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-105%);width:min(300px,84vw);box-shadow:var(--shadow)}.sidebar.open{transform:translateX(0)}.overlay.show{display:block}.menu-btn{display:grid}.topbar{height:56px;flex-basis:56px;padding:0 12px}.status{display:none}.welcome{padding:35px 0 65px}.welcome-mark{width:60px;height:60px;margin-bottom:22px}.welcome h1{font-size:30px}.composer-wrap{width:calc(100% - 22px);padding:10px 0 max(13px,env(safe-area-inset-bottom))}.composer{border-radius:28px;padding:8px 9px 8px 13px}.model-select{max-width:118px;padding:8px 6px;font-size:11px}#prompt{font-size:16px;min-height:43px;padding:8px 6px}.send{width:46px;height:46px}.messages{width:calc(100% - 30px);padding-top:24px}.bubble{font-size:18px;max-width:94%}.message-tools{opacity:1}}
+
+/* Rich response rendering and utility studio */
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+.top-action{border:1px solid #e7e3dc;background:#fff;border-radius:12px;padding:9px 11px;font-size:12px;color:#514d46;font-weight:600}
+.top-action:hover{background:#f7f5f1}
+.top-right{margin-left:0}
+.message.assistant .bubble{font-family:Inter,Arial,sans-serif;font-size:15px;line-height:1.75;white-space:normal;max-width:100%;width:100%}
+.message.assistant{width:100%}
+.message.assistant .bubble p{margin:0 0 13px}
+.message.assistant .bubble h1,.message.assistant .bubble h2,.message.assistant .bubble h3{font-family:"DM Serif Display",Georgia,serif;line-height:1.25;margin:22px 0 10px;font-weight:400}
+.message.assistant .bubble h1{font-size:27px}.message.assistant .bubble h2{font-size:23px}.message.assistant .bubble h3{font-size:19px}
+.message.assistant .bubble ul,.message.assistant .bubble ol{padding-left:24px;margin:8px 0 16px}
+.message.assistant .bubble li{margin:5px 0}
+.message.assistant .bubble blockquote{border-left:3px solid #d97757;padding:3px 0 3px 14px;margin:14px 0;color:#666}
+.message.assistant .bubble table{border-collapse:collapse;width:100%;display:block;overflow:auto;margin:14px 0;font-size:13px}
+.message.assistant .bubble th,.message.assistant .bubble td{border:1px solid #e8e5df;padding:8px 10px;text-align:left}
+.message.assistant .bubble th{background:#f7f6f3}
+.message.assistant .bubble :not(pre)>code{background:#f1f0ed;border-radius:5px;padding:2px 5px;font: .88em ui-monospace,monospace}
+.code-card{border:1px solid #e6e4df;border-radius:12px;overflow:hidden;margin:14px 0;background:#fafafa}
+.code-head{display:flex;align-items:center;justify-content:space-between;background:#f1f0ed;padding:8px 11px;font-size:11px;color:#67635d}
+.code-actions{display:flex;gap:6px}
+.code-actions button{border:1px solid #dedbd5;background:#fff;border-radius:7px;padding:5px 8px;font-size:11px;color:#45413c}
+.code-card pre{margin:0;padding:14px;overflow:auto;max-width:100%;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace}
+.code-card pre code{font:inherit;white-space:pre}
+.message.assistant .bubble img{max-width:100%;border-radius:10px}
+.message.assistant .message-tools{opacity:1}
+.studio-backdrop{position:fixed;inset:0;background:#0006;z-index:120;display:none;align-items:center;justify-content:center;padding:16px}
+.studio-backdrop.show{display:flex}
+.studio{background:#fff;border-radius:18px;width:min(620px,100%);max-height:90dvh;overflow:auto;padding:20px;box-shadow:0 20px 60px #0003}
+.studio-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.studio-top h2{font:400 25px "DM Serif Display",Georgia,serif;margin:0}
+.studio-close{border:0;background:#f2f1ee;border-radius:50%;width:34px;height:34px;font-size:20px}
+.studio label{display:block;font-size:12px;color:#625e57;font-weight:650;margin:12px 0 6px}
+.studio textarea,.studio input,.studio select{width:100%;border:1px solid #dedbd5;border-radius:10px;padding:11px;font:14px Inter,Arial,sans-serif;background:#fff;color:#222}
+.studio textarea{min-height:110px;resize:vertical;line-height:1.5}
+.studio-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.studio-primary{border:0;background:var(--accent);color:white;border-radius:11px;padding:12px 16px;font-weight:650;margin-top:14px;width:100%}
+.studio-primary:disabled{opacity:.5}
+.studio-help{font-size:11px;color:#888;line-height:1.5;margin-top:8px}
+.studio-preview{margin-top:14px;text-align:center}
+.studio-preview img{max-width:100%;max-height:48vh;border-radius:12px;box-shadow:0 4px 20px #0001}
+.studio-download{display:inline-block;margin-top:10px;color:#b75f43;font-weight:650;font-size:13px}
+#fileEditor{min-height:230px;font-family:ui-monospace,monospace}
+@media(max-width:700px){.topbar{padding:0 9px}.top-action{padding:8px 9px;font-size:11px}.top-actions{gap:5px}.status{display:none}.studio{padding:16px}.message.assistant .bubble{font-size:14px}}
+
 </style>
 </head>
 <body>
-<div class="app">
+<div class="login-screen" id="loginScreen">
+ <div class="login-card">
+  <svg class="login-mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="7.2"><path d="M50 5V34 M50 66V95 M5 50H34 M66 50H95 M18 18L39 39 M61 61L82 82 M82 18L61 39 M39 61L18 82 M32 7L43 36 M57 64L68 93 M7 32L36 43 M64 57L93 68 M68 7L57 36 M43 64L32 93 M93 32L64 43 M36 57L7 68"/></g><circle cx="50" cy="50" r="15.5" fill="currentColor"/></svg>
+  <h1 class="login-title">Welcome to Claude</h1>
+  <p class="login-sub">Sign in to connect your account and start chatting with Claude models.</p>
+  <button class="google-login" id="googleLogin"><span class="google-g">G</span><span>Continue with Google</span></button>
+  <p class="login-foot" id="loginFoot">Secure sign-in is handled by Puter. Choose Google in the sign-in window if asked.</p>
+ </div>
+</div>
+<div class="app" id="app">
 <aside class="sidebar" id="sidebar"><div class="brand">Claude<span>.</span></div><button class="new-chat" id="newChat">＋ &nbsp; New chat</button><div class="history-label">Your chats</div><div class="history" id="history"></div><div class="sidebar-bottom">Chats are saved on this device.<br>AI responses powered by Puter.js.</div></aside>
 <div class="overlay" id="overlay"></div>
 <main class="main">
-<header class="topbar"><button class="menu-btn" id="menuBtn" aria-label="Open menu"><svg viewBox="0 0 28 28"><path d="M4 8.5H24M4 19.5H19"/></svg></button><div class="top-right"><span class="status" id="status">Loading Claude models…</span></div></header>
+<header class="topbar"><button class="menu-btn" id="menuBtn" aria-label="Open menu"><svg viewBox="0 0 28 28"><path d="M4 8.5H24M4 19.5H19"/></svg></button><div class="top-actions">
+<button class="top-action" id="imageStudioBtn">✦ Image</button>
+<button class="top-action" id="fileStudioBtn">＋ File</button>
+<span class="status" id="status">Loading Claude models…</span>
+</div></header>
 <section class="content" id="content">
 <div class="welcome" id="welcome"><svg class="welcome-mark" viewBox="0 0 100 100" aria-label="Claude sunburst"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="7.2"><path d="M50 5V34 M50 66V95 M5 50H34 M66 50H95 M18 18L39 39 M61 61L82 82 M82 18L61 39 M39 61L18 82 M32 7L43 36 M57 64L68 93 M7 32L36 43 M64 57L93 68 M68 7L57 36 M43 64L32 93 M93 32L64 43 M36 57L7 68"/></g><circle cx="50" cy="50" r="15.5" fill="currentColor"/></svg><h1>Here’s to what’s next</h1></div>
 <div class="messages" id="messages" hidden></div>
 </section>
 <div class="composer-wrap"><div class="auth-note" id="authNote">Puter connects when you send your first message. <button id="connectBtn">Connect Puter</button></div><div class="composer"><textarea id="prompt" rows="1" placeholder="Ask Claude" aria-label="Message Claude"></textarea><div class="composer-bottom"><select class="model-select" id="model" aria-label="Choose Claude model" disabled><option value="">Loading models…</option></select><button class="send" id="send" aria-label="Send" disabled><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div><div class="notice">Claude can make mistakes. Check important information.</div></div>
 </main></div>
+
+<div class="studio-backdrop" id="imageStudio">
+ <section class="studio" role="dialog" aria-modal="true" aria-label="Image creator">
+  <div class="studio-top"><h2>Image Creator</h2><button class="studio-close" data-close="imageStudio" aria-label="Close">×</button></div>
+  <label for="imagePrompt">Describe the image you want</label>
+  <textarea id="imagePrompt" placeholder="A cinematic 3D render of a black sports car on a rainy neon street, ultra detailed..."></textarea>
+  <div class="studio-row">
+   <div><label for="imageModel">Image model</label><select id="imageModel"><option value="gpt-image-2.6-flare">GPT Image 2.6 Flare</option><option value="gpt-image-2.6-sunburst">GPT Image 2.6 Sunburst</option><option value="gemini-3-pro-image">Gemini 3 Pro Image</option><option value="gemini-nano-banana-3">Nano Banana 3</option><option value="grok-imagine-image-2.0">Grok Imagine 2.0</option></select></div>
+   <div><label for="imageRatio">Aspect ratio</label><select id="imageRatio"><option value="1:1">Square 1:1</option><option value="16:9">Landscape 16:9</option><option value="9:16">Portrait 9:16</option><option value="4:3">4:3</option><option value="3:4">3:4</option></select></div>
+  </div>
+  <div class="studio-row">
+   <div><label for="imageQuality">Quality</label><select id="imageQuality"><option value="medium">Medium</option><option value="high" selected>High</option><option value="low">Low</option><option value="xhigh">Extra high (if supported)</option></select></div>
+   <div><label for="imageReference">Reference image (optional)</label><input id="imageReference" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+  </div>
+  <p class="studio-help">Reference image add karke edit instruction bhi de sakte ho. Image generation Puter ke through hoti hai; usage/credits tumhare Puter account par depend karte hain.</p>
+  <button class="studio-primary" id="generateImage">Generate image</button>
+  <div class="studio-help" id="imageStatus" aria-live="polite"></div>
+  <div class="studio-preview" id="imagePreview"></div>
+ </section>
+</div>
+<div class="studio-backdrop" id="fileStudio">
+ <section class="studio" role="dialog" aria-modal="true" aria-label="Create file">
+  <div class="studio-top"><h2>Create a file</h2><button class="studio-close" data-close="fileStudio" aria-label="Close">×</button></div>
+  <label for="fileName">File name</label><input id="fileName" value="my-file.txt" placeholder="example.html">
+  <label for="fileEditor">File content</label><textarea id="fileEditor" placeholder="Write or paste your code/text here..."></textarea>
+  <button class="studio-primary" id="downloadCreatedFile">Create &amp; download file</button>
+  <p class="studio-help">File tumhare phone/browser ke Downloads folder mein save hoga. HTML, CSS, JS, TXT, JSON, MD aur code files supported hain.</p>
+ </section>
+</div>
+
 <script>
 const $=id=>document.getElementById(id);
 let conversations=[],currentId=null,messages=[],busy=false,db=null,defaultModel='',modelsReady=false;
@@ -73,16 +166,94 @@ async function refreshHistory(){if(!db)return;conversations=(await dbAction('rea
 function newChat(){currentId=null;messages=[];$('messages').replaceChildren();$('messages').hidden=true;$('welcome').hidden=false;$('prompt').value='';if(defaultModel)$('model').value=defaultModel;refreshHistory();closeSidebar();}
 async function loadChat(id){const c=conversations.find(x=>x.id===id);if(!c)return;currentId=id;messages=c.messages||[];if([...$('model').options].some(o=>o.value===c.model))$('model').value=c.model;else if(defaultModel)$('model').value=defaultModel;renderMessages();closeSidebar();await refreshHistory();}
 function closeSidebar(){$('sidebar').classList.remove('open');$('overlay').classList.remove('show');}
-function renderMessages(){$('welcome').hidden=messages.length>0;$('messages').hidden=!messages.length;$('messages').replaceChildren();for(const m of messages){const w=document.createElement('div');w.className='message '+(m.role==='user'?'user':'assistant');const b=document.createElement('div');b.className='bubble'+(m.error?' msg-error':'');b.textContent=m.content||'';w.append(b);if(m.role==='assistant'&&!m.error){const tools=document.createElement('div');tools.className='message-tools';const copy=document.createElement('button');copy.textContent='Copy';copy.onclick=()=>navigator.clipboard?.writeText(m.content||'');tools.append(copy);w.append(tools);}$('messages').append(w);}$('content').scrollTop=$('content').scrollHeight;}
+function renderMarkdown(source){
+ const raw=window.marked?marked.parse(source||'',{gfm:true,breaks:true}):'<p>'+escapeHtml(source||'')+'</p>';
+ return window.DOMPurify?DOMPurify.sanitize(raw,{USE_PROFILES:{html:true}}):raw;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function enhanceCodeBlocks(root){
+ root.querySelectorAll('pre > code').forEach(code=>{
+  const pre=code.parentElement;if(pre.parentElement.classList.contains('code-card'))return;
+  if(window.hljs){try{hljs.highlightElement(code);}catch(e){}}
+  const card=document.createElement('div');card.className='code-card';
+  const head=document.createElement('div');head.className='code-head';
+  const lang=(code.className.match(/language-([\w-]+)/)||[])[1]||'Code';
+  const label=document.createElement('span');label.textContent=lang.toUpperCase();
+  const actions=document.createElement('div');actions.className='code-actions';
+  const copy=document.createElement('button');copy.textContent='Copy';
+  copy.onclick=()=>copyText(code.textContent,copy);
+  const download=document.createElement('button');download.textContent='Download';
+  download.onclick=()=>downloadFile('code.'+extensionFor(lang),code.textContent);
+  actions.append(copy,download);
+  if(lang.toLowerCase()==='html'){
+   const preview=document.createElement('button');preview.textContent='Preview';
+   preview.onclick=()=>{const w=window.open('','_blank');if(w){w.document.open();w.document.write(code.textContent);w.document.close();}};
+   actions.append(preview);
+  }
+  head.append(label,actions);pre.replaceWith(card);card.append(head,pre);
+ });
+}
+function copyText(text,button){if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>{const old=button.textContent;button.textContent='Copied';setTimeout(()=>button.textContent=old,1200);}).catch(()=>fallbackCopy(text,button));}else fallbackCopy(text,button);}
+function fallbackCopy(text,button){const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();try{document.execCommand('copy');button.textContent='Copied';setTimeout(()=>button.textContent='Copy',1200);}catch(e){}t.remove();}
+function extensionFor(lang){return ({javascript:'js',js:'js',typescript:'ts',ts:'ts',python:'py',py:'py',html:'html',css:'css',json:'json',xml:'xml',bash:'sh',sh:'sh',c:'c',cpp:'cpp',java:'java',csharp:'cs',sql:'sql',markdown:'md',md:'md',text:'txt',txt:'txt'})[lang.toLowerCase()]||'txt';}
+function downloadFile(name,content,type='text/plain;charset=utf-8'){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+function renderMessages(){
+ $('welcome').hidden=messages.length>0;$('messages').hidden=!messages.length;$('messages').replaceChildren();
+ for(const m of messages){
+  const w=document.createElement('div');w.className='message '+(m.role==='user'?'user':'assistant');
+  const b=document.createElement('div');b.className='bubble'+(m.error?' msg-error':'');
+  if(m.role==='assistant'&&!m.error){b.innerHTML=renderMarkdown(m.content||'');enhanceCodeBlocks(b);}
+  else b.textContent=m.content||'';
+  w.append(b);
+  if(m.role==='assistant'&&!m.error){
+   const tools=document.createElement('div');tools.className='message-tools';
+   const copy=document.createElement('button');copy.textContent='Copy response';copy.onclick=()=>copyText(m.content||'',copy);
+   const save=document.createElement('button');save.textContent='Save .md';save.onclick=()=>downloadFile('response.md',m.content||'','text/markdown;charset=utf-8');
+   tools.append(copy,save);w.append(tools);
+  }
+  $('messages').append(w);
+ }
+ $('content').scrollTop=$('content').scrollHeight;
+}
 function addMessage(role,content,error=false){messages.push({role,content,error});renderMessages();}
 function setStatus(ok,label){$('status').textContent=label||(ok?'Connected to Puter':'Not connected');$('status').className='status'+(ok?' ok':'');if(ok)$('authNote').hidden=true;}
 function explainError(e){const code=e?.error||e?.code||'',msg=e?.message||e?.msg||String(e||'Unknown error');if(code==='unsupported_origin'||location.protocol==='content:'||location.protocol==='file:')return 'Puter sign-in is blocked when this app is opened as a local file. Open the HTTPS GitHub Pages website and try again.';if(code==='popup_blocked')return 'The sign-in popup was blocked. Allow popups for this website and try again.';if(code==='auth_window_closed')return 'Puter sign-in was cancelled. Tap Connect Puter and finish signing in.';if(/model.*not found|unknown model/i.test(msg))return 'This Claude model is unavailable right now. Refresh the page to reload the live model list, then choose another model.';return 'Could not get a reply. '+msg;}
-async function connect(){try{if(location.protocol==='file:'||location.protocol==='content:')throw{error:'unsupported_origin'};if(!window.puter)throw Error('Puter.js did not load.');if(!puter.auth.isSignedIn())await puter.auth.signIn();setStatus(true);return true;}catch(e){setStatus(false);alert(explainError(e));return false;}}
+async function connect(){const btn=$('googleLogin');try{if(location.protocol==='file:'||location.protocol==='content:')throw{error:'unsupported_origin'};if(!window.puter)throw Error('Puter.js did not load.');btn.disabled=true;$('loginFoot').textContent='Opening secure sign-in…';if(!puter.auth.isSignedIn())await puter.auth.signIn();if(!puter.auth.isSignedIn())throw Error('Sign-in was not completed.');$('loginScreen').hidden=true;$('app').style.visibility='visible';setStatus(true);await loadClaudeModels();await refreshHistory();$('loginFoot').textContent='';return true;}catch(e){btn.disabled=false;$('loginFoot').textContent=explainError(e);setStatus(false);return false;}}
 function chunkOf(p){if(typeof p==='string')return p;if(!p)return'';if(typeof p.text==='string')return p.text;if(typeof p.delta?.text==='string')return p.delta.text;const c=p.message?.content??p.content;if(typeof c==='string')return c;if(Array.isArray(c))return c.map(x=>x?.text||'').join('');return'';}
-async function send(){const text=$('prompt').value.trim();if(!text||busy)return;if(!modelsReady){alert('Claude models are still loading. Refresh the page and wait.');return;}if(!window.puter){addMessage('assistant','Puter.js could not load. Check internet and refresh.',true);return;}if(location.protocol==='file:'||location.protocol==='content:'){addMessage('user',text);addMessage('assistant',explainError({error:'unsupported_origin'}),true);$('prompt').value='';return;}const model=$('model').value;if(!model){alert('No Claude model selected. Refresh the page.');return;}busy=true;$('send').disabled=true;$('prompt').value='';if(!currentId){currentId=String(Date.now());const title=text.length>38?text.slice(0,38)+'…':text;conversations.unshift({id:currentId,title,messages:[],model,updatedAt:Date.now()});}addMessage('user',text);await save();const assistant={role:'assistant',content:''};messages.push(assistant);renderMessages();const bubble=$('messages').lastElementChild?.querySelector('.bubble');try{const history=messages.slice(0,-2).filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));history.push({role:'user',content:text});const response=await puter.ai.chat(history,{model,stream:true});let output='';if(response?.[Symbol.asyncIterator]){for await(const part of response){const chunk=chunkOf(part);if(chunk){output+=chunk;assistant.content=output;if(bubble)bubble.textContent=output;$('content').scrollTop=$('content').scrollHeight;}}}else{output=chunkOf(response);assistant.content=output;if(bubble)bubble.textContent=output;}if(!output)throw Error('The model returned an empty response.');setStatus(true);await save();}catch(e){messages.pop();addMessage('assistant',explainError(e),true);await save();setStatus(false,'Reply failed');}finally{busy=false;$('send').disabled=!modelsReady;$('prompt').focus();}}
-$('newChat').onclick=newChat;$('send').onclick=send;$('connectBtn').onclick=connect;$('menuBtn').onclick=()=>{$('sidebar').classList.add('open');$('overlay').classList.add('show');};$('overlay').onclick=closeSidebar;
+async function send(){const text=$('prompt').value.trim();if(!text||busy)return;if(!modelsReady){alert('Claude models are still loading. Refresh the page and wait.');return;}if(!window.puter){addMessage('assistant','Puter.js could not load. Check internet and refresh.',true);return;}if(location.protocol==='file:'||location.protocol==='content:'){addMessage('user',text);addMessage('assistant',explainError({error:'unsupported_origin'}),true);$('prompt').value='';return;}const model=$('model').value;if(!model){alert('No Claude model selected. Refresh the page.');return;}busy=true;$('send').disabled=true;$('prompt').value='';if(!currentId){currentId=String(Date.now());const title=text.length>38?text.slice(0,38)+'…':text;conversations.unshift({id:currentId,title,messages:[],model,updatedAt:Date.now()});}addMessage('user',text);await save();const assistant={role:'assistant',content:''};messages.push(assistant);renderMessages();const bubble=$('messages').lastElementChild?.querySelector('.bubble');try{const history=messages.slice(0,-2).filter(m=>!m.error).map(m=>({role:m.role,content:m.content}));history.push({role:'user',content:text});const response=await puter.ai.chat(history,{model,stream:true});let output='';if(response?.[Symbol.asyncIterator]){for await(const part of response){const chunk=chunkOf(part);if(chunk){output+=chunk;assistant.content=output;if(bubble){bubble.innerHTML=renderMarkdown(output);enhanceCodeBlocks(bubble);}$('content').scrollTop=$('content').scrollHeight;}}}else{output=chunkOf(response);assistant.content=output;if(bubble){bubble.innerHTML=renderMarkdown(output);enhanceCodeBlocks(bubble);}}if(!output)throw Error('The model returned an empty response.');setStatus(true);await save();}catch(e){messages.pop();addMessage('assistant',explainError(e),true);await save();setStatus(false,'Reply failed');}finally{busy=false;$('send').disabled=!modelsReady;$('prompt').focus();}}
+
+function showStudio(id){$(id).classList.add('show');}
+function hideStudio(id){$(id).classList.remove('show');}
+$('imageStudioBtn').onclick=()=>showStudio('imageStudio');
+$('fileStudioBtn').onclick=()=>showStudio('fileStudio');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>hideStudio(b.dataset.close));
+document.querySelectorAll('.studio-backdrop').forEach(bg=>bg.addEventListener('click',e=>{if(e.target===bg)hideStudio(bg.id);}));
+$('downloadCreatedFile').onclick=()=>{
+ const name=($('fileName').value||'my-file.txt').trim().replace(/[\\\\/:*?"<>|]/g,'_');
+ if(!name){alert('File name enter karo.');return;}
+ const ext=name.split('.').pop().toLowerCase();
+ const mime=({html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',json:'application/json',md:'text/markdown',txt:'text/plain',xml:'application/xml',csv:'text/csv',svg:'image/svg+xml'})[ext]||'text/plain';
+ downloadFile(name,$('fileEditor').value,mime+';charset=utf-8');
+};
+$('generateImage').onclick=async()=>{
+ const promptText=$('imagePrompt').value.trim();if(!promptText){$('imageStatus').textContent='Pehle image ka prompt likho.';return;}
+ if(!window.puter){$('imageStatus').textContent='Puter load nahi hua. Internet check karke refresh karo.';return;}
+ if(!puter.auth.isSignedIn()){const ok=await connect();if(!ok)return;}
+ const btn=$('generateImage');btn.disabled=true;$('imagePreview').replaceChildren();$('imageStatus').textContent='Image generate ho rahi hai…';
+ try{
+  const model=$('imageModel').value,ratio=$('imageRatio').value,quality=$('imageQuality').value;
+  const opts={model,aspect_ratio:ratio,quality};
+  const ref=$('imageReference').files[0];if(ref)opts.input_image=ref;
+  const img=await puter.ai.txt2img(promptText,opts);
+  img.alt=promptText;img.loading='lazy';$('imagePreview').append(img);
+  const link=document.createElement('a');link.className='studio-download';link.textContent='Download image';link.href=img.src;link.download='ai-image.png';link.target='_blank';$('imagePreview').append(link);
+  $('imageStatus').textContent='Image ready! Download karke save kar lo.';
+ }catch(e){$('imageStatus').textContent='Image generation failed: '+(e?.message||e);}
+ finally{btn.disabled=false;}
+};
+$('newChat').onclick=newChat;$('send').onclick=send;$('connectBtn').onclick=connect;$('googleLogin').onclick=connect;$('menuBtn').onclick=()=>{$('sidebar').classList.add('open');$('overlay').classList.add('show');};$('overlay').onclick=closeSidebar;
 $('prompt').addEventListener('input',()=>{const t=$('prompt');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,180)+'px';});$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});$('model').addEventListener('change',()=>{if(currentId)save().catch(console.error);});
-(async()=>{try{db=await openDB();await loadClaudeModels();await refreshHistory();setStatus(!!(window.puter&&puter.auth.isSignedIn()));}catch(e){console.error(e);setStatus(false,'Startup error');$('model').innerHTML='<option value="">Claude models unavailable</option>';alert('App setup error: '+(e?.message||e));}})();
+(async()=>{try{db=await openDB();if(window.puter&&puter.auth.isSignedIn()){$('loginScreen').hidden=true;$('app').style.visibility='visible';setStatus(true);await loadClaudeModels();await refreshHistory();}else{setStatus(false,'Sign in to continue');}}catch(e){console.error(e);setStatus(false,'Startup error');$('loginFoot').textContent='App setup error: '+(e?.message||e);}})();
 </script>
 </body>
 </html>
